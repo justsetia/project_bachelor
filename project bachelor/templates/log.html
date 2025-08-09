@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Network Traffic Logs</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f4f6f9;
+      padding: 40px;
+      color: #2c3e50;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .log-container {
+      max-width: 800px;
+      margin: auto;
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+      height: 500px;
+      overflow-y: auto;
+    }
+
+    .log-entry {
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .log-entry:last-child {
+      border-bottom: none;
+    }
+
+    .timestamp {
+      color: #888;
+      font-size: 12px;
+      min-width: 120px;
+    }
+
+    .log-message {
+      flex: 1;
+      margin-left: 15px;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-weight: bold;
+    }
+
+    .info { background: #d0ebff; color: #1c7ed6; }
+    .warn { background: #fff3bf; color: #f59f00; }
+    .error { background: #ffa8a8; color: #c92a2a; }
+  </style>
+</head>
+<body>
+  <h1>Network Traffic Logs</h1>
+  <div class="log-container" id="logContainer">Loading logs...</div>
+
+  <script>
+    function getLogLevelTag(type) {
+      switch (type) {
+        case 'Message': return '<span class="badge info">INFO</span>';
+        case 'Dropped': return '<span class="badge warn">DROPPED</span>';
+        case 'Blocked': return '<span class="badge error">BLOCKED</span>';
+        case 'Unreachable': return '<span class="badge error">UNREACHABLE</span>';
+        default: return '<span class="badge">UNKNOWN</span>';
+      }
+    }
+
+    async function fetchLogs() {
+      try {
+        const res = await fetch('/data');
+        const data = await res.json();
+        const container = document.getElementById('logContainer');
+
+        if (!data.log || data.log.length === 0) {
+          container.innerHTML = '<p>No logs available yet.</p>';
+          return;
+        }
+
+        const clientIps = data.client_ips || {};  // ✅ Mapping: client_id -> IP
+        const fetchedAt = new Date().toLocaleTimeString();
+
+        container.innerHTML = data.log.map(entry => {
+          const [type, from, to] = entry;
+          const level = getLogLevelTag(type);
+
+          const fromIp = clientIps[from] || 'unknown';
+          const toIp = clientIps[to] || 'unknown';
+
+          const message = `(${fromIp}) → (${toIp})`;
+
+          return `
+            <div class="log-entry">
+              <div class="timestamp">${fetchedAt}</div>
+              <div class="log-message">${level} ${type}: ${message}</div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        document.getElementById('logContainer').innerHTML = '<p style="color:red;">Error loading logs.</p>';
+      }
+    }
+
+    setInterval(fetchLogs, 2000);
+    fetchLogs();
+  </script>
+</body>
+</html>

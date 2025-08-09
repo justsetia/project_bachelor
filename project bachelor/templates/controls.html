@@ -1,0 +1,96 @@
+<!-- templates/monitor.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Client Monitor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f8f9fc;
+      padding: 40px;
+    }
+    .card {
+      background: white;
+      padding: 24px;
+      max-width: 400px;
+      margin: auto;
+      border-radius: 10px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    select, button {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 15px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background-color: #1e3c72;
+      color: white;
+      font-weight: bold;
+      border: none;
+    }
+    button:hover {
+      background-color: #16335e;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Client Monitor</h1>
+    <select id="clientSelect">
+      <option value="">-- Select Client --</option>
+    </select>
+    <button onclick="blockClient()">Block</button>
+    <button onclick="unblockClient()">Unblock</button>
+  </div>
+
+  <script>
+    const clientSelect = document.getElementById('clientSelect');
+
+async function fetchClients() {
+  const res = await fetch('/data');
+  const data = await res.json();
+  clientSelect.innerHTML = '<option value="">-- Select Client --</option>';
+  Object.keys(data.status).forEach(ip => {
+    const opt = document.createElement('option');
+    opt.value = ip;
+    opt.textContent = `${ip} (${data.status[ip]})`;
+    clientSelect.appendChild(opt);
+  });
+}
+
+async function blockClient() {
+  const ip = clientSelect.value;
+  if (!ip) return;
+  await fetch('/block', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ip }),
+  });
+  fetchClients();
+}
+
+async function unblockClient() {
+  const ip = clientSelect.value;
+  if (!ip) return;
+  await fetch('/unblock', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ip }),
+  });
+  fetchClients();
+}
+
+setInterval(fetchClients, 2000);
+fetchClients();
+
+  </script>
+</body>
+</html>
